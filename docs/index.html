@@ -285,6 +285,19 @@ body.playing.ans-flip .card.mini6,body.playing.ans-both .card.mini6{width:clamp(
 #splash.withimg .spc{display:none}
 #splash.withimg > *:not(.spimg){position:relative;z-index:1}
 #spimgt{display:none}
+.genres.gp{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}
+.genres.gp .genre{position:relative;padding:10px 8px}
+.genres.gp .genre .pics{height:min(13vh,84px)}.genres.gp .genre .pics img{width:min(12vh,78px);height:min(12vh,78px)}
+@media (min-width:860px){.genres.gp{grid-template-columns:repeat(5,1fr);gap:16px}}
+@media (max-width:600px){.genres.gp{grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}.genres.gp .genre{padding:8px 3px 6px;gap:2px;border-radius:16px}.genres.gp .genre .pics{height:min(8vh,60px)}.genres.gp .genre .pics img{width:min(8vh,58px);height:min(8vh,58px)}.genres.gp .genre .pics img+img{display:none}.genres.gp .genre b{font-size:.82em;line-height:1.2}.genres.gp .genre .gp-info{font-size:.66em}.gmark{font-size:.55em;padding:0 6px}}
+.genres.gp .genre b{font-size:1.05em}.genres.gp .genre .gp-info{font-size:.78em}
+.genres.gp .genre .gp-info{display:block;font-size:.72em;color:var(--ok);margin-top:2px;font-weight:normal;line-height:1.3}
+.genres.gp .genre.off{opacity:.45}.genres.gp .genre.off .gp-info{color:var(--sub)}
+.genres.gp .genre.rec{border-color:#7aa7ef;background:#eef4ff}
+.genres.gp .genre.last{box-shadow:0 0 0 3px #f3d79b inset}
+.gmark{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#5b8de6;color:#fff;border-radius:999px;padding:1px 10px;font-size:.62em;white-space:nowrap;font-weight:bold}
+.gmark.ok{background:var(--ok)}.gmark.last{background:#e0a23a}
+.gchip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:.8em}
 .flashtool{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin:4px 0}
 .flashtool .fcount{margin-right:auto;color:var(--sub);font-size:.9em}
 .flashgrid{display:grid;gap:14px;justify-content:center;margin:0 auto}
@@ -1134,7 +1147,7 @@ function heroCards() {
   return '<div class="herocards"><i class="hc c1">' + p1 + '</i><i class="hc c2"><span class="ud">うま</span></i><i class="hc c3">' + p2 + '</i></div>';
 }
 function home() {
-  S.kid = null; S.genre = null; clearTimers();
+  S.kid = null; S.genre = null; S.course = null; S.lastGenre = null; clearTimers();
   var real = S.kids.filter(function (k) { return k.id !== 'test'; });
   var test = S.kids.filter(function (k) { return k.id === 'test'; })[0];
   var h = '<div class="hero">' + heroCards() + '<div class="herotext"><b class="ud">ことばの たね</b><span>絵と ことばの カードで、<wbr><i class="nb">よめる ことばを ふやそう</i></span></div></div>';
@@ -1167,7 +1180,8 @@ function openKid(id) {
     if (local) { try { var l = JSON.parse(local); if ((l._t || 0) > (s._t || 0)) { s = ensureSt(mergeSt(s, l)); fromLocal = true; pendingLogs.push({ t: nowStr(), r: 'sync', w: '', v: '端末の記録を合わせました' }); } } catch (e) {} }
     S.kid = { id: r.id, name: r.name, st: s, ver: 0, saved: 0 };
     if (pendingLogs.length) queueSave();
-    genres();
+    S.course = null; S.lastGenre = null;
+    courses();
   }).catch(function (e) { S.busy = false; info(esc(errMsg(e))); });
 }
 
@@ -1232,34 +1246,48 @@ function miniView(id) {
   }
   return '<i class="mv" aria-hidden="true">' + c + '</i>';
 }
-function rooms() {
-  clearTimers();
-  var g = S.genre, rec = recommend(g);
+/* ===== 道順：子ども → コース（練習）を えらぶ → なかまを えらぶ → 練習。練習から 1つ もどると、同じ コースの なかまの 画面 ===== */
+var GFREE = ['l1', 'sim', 'same1', 'use'];   /* なかまに 関係ない 練習（字・ぜんぶの 絵から 出す） */
+function rooms() { clearTimers(); if (S.course && GFREE.indexOf(S.course) < 0) return genrePick(S.course); courses(); }
+STEP_NAME.cn = 'しらべる 言える なまえ';
+function okGenres(s) { return allGenres().filter(function (g) { return poolFor(s, g).length >= minNeed(s); }); }
+function stepDoneG(s, g) { if (s === 'n') return !nStage(g); return skipped(s, g) || stepDone(s, g); }
+function courseNext() {
+  if (S.lastGenre) { var a = nextStep(S.lastGenre); if (a) return a; }
+  for (var i = 0; i < PATH.length; i++) { var s = PATH[i]; if (allGenres().some(function (g) { return !pathDone(s, g); })) return s; }
+  return null;
+}
+function courses() {
+  clearTimers(); S.course = null;
   function prog(s) {
-    var p = poolFor(s, g), n = p.length, done = p.filter(function (w) { return mastered(s, w); }).length;
-    if (n) return n + (s === 'l1' || s === 'sim' || s === 'same1' ? '字' : s === 'change1' ? 'くみ' : 'まい') + '（' + done + ' できた）';
-    return (s !== 'n' && blockChars(g).length) ? '読めない字が 入っています' : 'カードが ありません';
+    if (GFREE.indexOf(s) >= 0) {
+      var p = poolFor(s, S.lastGenre || allGenres()[0]), done = p.filter(function (w) { return mastered(s, w); }).length;
+      return p.length ? p.length + (s === 'use' ? 'まい' : '字') + '（' + done + ' できた）' : 'カードが ありません';
+    }
+    if (s === 'flash') return allGenres().length + 'なかま';
+    var gs = okGenres(s);
+    if (!gs.length) return 'いまの だんかいでは カードが ありません';
+    return gs.length + 'なかま中 ' + gs.filter(function (g) { return stepDoneG(s, g); }).length + ' できた';
   }
-  var h = '<div class="bar"><button type="button" class="back" id="bk">もどる</button><span class="pill">' + esc(S.kid.name) + ' さん</span><span class="tag">' + esc(g) + '</span>'
+  var h = '<div class="bar"><button type="button" class="back" id="bk">もどる</button><span class="pill">' + esc(S.kid.name) + ' さん</span>'
     + '<button type="button" class="stagechip" id="stg">だんかい ' + kidStage() + '　' + esc(STAGE_NAME[kidStage()]) + '<small>かえる</small></button></div>';
-  if (stageReady(g)) {
+  var g0 = S.lastGenre;
+  if (g0 && stageReady(g0)) {
     var from = kidStage(); st().lv.stage = from + 1; queueSave({ t: nowStr(), r: 'だんかい', w: '', v: String(from + 1) + '（自動）' });
     h = h.replace('だんかい ' + from + '　' + esc(STAGE_NAME[from]), 'だんかい ' + (from + 1) + '　' + esc(STAGE_NAME[from + 1]));
     h += '<div class="sug" style="margin-bottom:12px">だんかい' + from + 'の ことばが ぜんぶ 読めたので、<b>だんかい' + (from + 1) + '（' + esc(STAGE_NAME[from + 1]) + '）に すすみました</b>。 <button type="button" class="btn sm sub" id="stgDown">もどす</button></div>';
   }
-  var nx = nextStep(g);
-  if (nx) h += '<button type="button" class="nextbig" id="goNextBig"><span class="nl">つぎの れんしゅう</span><span class="nn">' + esc(STEP_NAME[nx]) + '</span><span class="nd">' + esc(nx === 'n' ? '言えなかった 絵を 2まいから' : (BOOK[nx] ? BOOK[nx][1] + '　' + BOOK[nx][2] : (ACT[nx] ? ACT[nx].sub : ''))) + '</span><span class="ng">はじめる ▶</span></button>';
-  else h += '<div class="sug" style="margin-bottom:12px">この なかまの step1〜5 の れんしゅうは、ぜんぶ おわりました。だんかいを 上げるか、ほかの なかまを えらびましょう。</div>';
-  var kRec = false, nRec = false;
-  h += '<div class="pre' + (kRec || nRec ? ' rec' : '') + '"><b>しらべる</b><span class="lead" style="margin:0">（しなくても すすめます）</span>'
-    + '<button type="button" class="step' + (kRec ? ' rec' : '') + '" data-c="kana">' + (kRec ? '<span class="recmark">おすすめ</span>' : '') + '読める ひらがな<span class="st">46字</span></button>'
-    + '<button type="button" class="step' + (nRec ? ' rec' : '') + '" data-c="name">言える なまえ<span class="st">' + esc(g) + ' の絵</span></button></div>';
+  var nx = courseNext();
+  if (nx) h += '<button type="button" class="nextbig" id="goNextBig"><span class="nl">つぎの れんしゅう</span><span class="nn">' + esc(STEP_NAME[nx]) + '</span><span class="nd">' + esc(nx === 'n' ? '言えない 絵を、だんかいの やさしい 順に' : (BOOK[nx] ? BOOK[nx][1] + '　' + BOOK[nx][2] : (ACT[nx] ? ACT[nx].sub : ''))) + '</span><span class="ng">なかまを えらぶ ▶</span></button>';
+  else h += '<div class="sug" style="margin-bottom:12px">step1〜5 の れんしゅうは、どの なかまも おわりました。だんかいを 上げて みましょう。</div>';
+  h += '<div class="pre"><b>しらべる</b><span class="lead" style="margin:0">（しなくても すすめます）</span>'
+    + '<button type="button" class="step" data-c="kana">読める ひらがな<span class="st">46字</span></button>'
+    + '<button type="button" class="step" data-c="name">言える なまえ<span class="st">なかまを えらんで</span></button></div>';
   h += '<div class="book"><div class="bookh"><b>ことばを 読む れんしゅう</b><span>よみの 5つの ステップ。どこからでも はじめられます。</span></div><div class="road">';
   ['1', '2', '3', '4', '5'].forEach(function (s) {
-    var isRec = rec.room === 'step' && rec.step === s;
-    var p = poolFor(s, g), done = p.length && p.every(function (w) { return mastered(s, w); }), sk = skipped(s, g);
-    h += '<button type="button" class="tile' + (isRec ? ' rec' : '') + (done || sk ? ' done' : '') + '" data-s="' + s + '">' + (sk && !done ? '<span class="skipmark">とびこえ</span>' : '')
-      + (isRec ? '<span class="recmark">おすすめ</span>' : '')
+    var isRec = nx === s, gs = okGenres(s), done = gs.length && gs.every(function (g) { return stepDoneG(s, g); });
+    h += '<button type="button" class="tile' + (isRec ? ' rec' : '') + (done ? ' done' : '') + '" data-s="' + s + '">'
+      + (isRec ? '<span class="recmark">つぎは これ</span>' : '')
       + '<span class="tn">' + s + '</span>' + miniView(s) + '<span class="tt">' + esc(BOOK[s][0]) + '</span><span class="tq">' + esc(BOOK[s][1]) + '</span><span class="tk">' + esc(BOOK[s][2]) + '</span><span class="tp">' + prog(s) + '</span></button>';
   });
   h += '</div></div><details class="more"' + (S.moreOpen ? ' open' : '') + '><summary>そのほかの れんしゅう（先生が えらんで 使う）</summary><div class="cols">';
@@ -1275,14 +1303,55 @@ function rooms() {
   });
   h += '</div></details>';
   setView(h);
-  $('bk').onclick = genres;
-  if ($('goNextBig')) $('goNextBig').onclick = function () { startStep(nx); };
+  $('bk').onclick = function () { flushSave(); home(); };
+  if ($('goNextBig')) $('goNextBig').onclick = function () { pickCourse(nx); };
   var md = $('app').querySelector('details.more'); if (md) md.addEventListener('toggle', function () { S.moreOpen = md.open; });
   $('stg').onclick = chooseStage;
-  if ($('stgUp')) $('stgUp').onclick = function () { setStage(kidStage() + 1); };
-  if ($('stgDown')) $('stgDown').onclick = function () { st().lv.stage = Math.max(1, kidStage() - 1); st().lv['noAuto_' + g] = kidStage(); queueSave({ t: nowStr(), r: 'だんかい', w: '', v: String(kidStage()) + '（もどした）' }); rooms(); };
-  $('app').querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { guardStep(b.dataset.s); }; });
-  $('app').querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { b.dataset.c === 'name' ? checkName() : checkKana(); }; });
+  if ($('stgDown')) $('stgDown').onclick = function () { st().lv.stage = Math.max(1, kidStage() - 1); st().lv['noAuto_' + g0] = kidStage(); queueSave({ t: nowStr(), r: 'だんかい', w: '', v: String(kidStage()) + '（もどした）' }); courses(); };
+  $('app').querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { pickCourse(b.dataset.s); }; });
+  $('app').querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { b.dataset.c === 'name' ? pickCourse('cn') : checkKana(); }; });
+}
+/* コースを えらんだ：なかまに 関係ない 練習は すぐ、ほかは なかまの 画面へ */
+function pickCourse(s) {
+  S.course = s;
+  if (GFREE.indexOf(s) >= 0) { S.genre = S.lastGenre || allGenres()[0]; return startStep(s); }
+  genrePick(s);
+}
+/* ===== なかまを えらぶ（えらんだ コースの 進み具合つき） ===== */
+function genrePick(s) {
+  clearTimers(); hideNext(); S.course = s; S.genre = null;
+  var gs = allGenres(), ok = okGenres(s);
+  /* おすすめ＝まだ おわって いない なかまの うち、さっき やった なかま の つぎ（同じ コースで べつの なかまへ） */
+  var rest = ok.filter(function (g) { return !stepDoneG(s, g) && g !== S.lastGenre; });
+  var li = gs.indexOf(S.lastGenre), rec = null;
+  if (rest.length) { rec = rest.filter(function (g) { return gs.indexOf(g) > li; })[0] || rest[0]; }
+  else if (S.lastGenre && ok.indexOf(S.lastGenre) >= 0 && !stepDoneG(s, S.lastGenre)) rec = S.lastGenre;
+  var h = '<div class="bar"><button type="button" class="back" id="bk">もどる（コースへ）</button><span class="pill">' + esc(S.kid.name) + ' さん</span><span class="tag">' + esc(STEP_NAME[s]) + '</span></div>';
+  h += '<h2>どの なかまで する？</h2><div class="genres gp">';
+  gs.forEach(function (g) {
+    var ws = genreWords(g).filter(function (w) { return imgOf(w); }).slice(0, 2), info2, cls = 'genre', mark = '';
+    var off = ok.indexOf(g) < 0, done = !off && stepDoneG(s, g);
+    if (s === 'cn') { var said = st().name || {}, all = genreWords(g); info2 = all.length + 'まい ／ ' + all.filter(function (w) { return said[w] === 1; }).length + ' 言えた'; off = false; done = false; }
+    else if (s === 'n') { var ni = nStage(g); info2 = ni ? 'だんかい' + ni.stage + '　のこり ' + nLeft(g).filter(function (w) { return stageOf(w) === ni.stage; }).length + 'まい' : 'ぜんぶ 言えた'; }
+    else if (s === 'flash') info2 = genreWords(g).length + 'まい';
+    else if (off) info2 = blockChars(g).length ? '読めない字が 入っています' : 'いまの だんかいの カードが たりません';
+    else { var p = poolFor(s, g); info2 = p.length + (s === 'change1' ? 'くみ' : 'まい') + ' ／ ' + p.filter(function (w) { return mastered(s, w); }).length + ' できた'; }
+    if (off) cls += ' off';
+    if (done) { cls += ' done'; mark = '<span class="gmark ok">ぜんぶ できた</span>'; }
+    else if (g === rec && s !== 'flash' && s !== 'cn') { cls += ' rec'; mark = '<span class="gmark">おすすめ</span>'; }
+    if (g === S.lastGenre) { cls += ' last'; if (g !== rec) mark = '<span class="gmark last">さっき やった</span>'; }
+    h += '<button type="button" class="' + cls + '" data-g="' + esc(g) + '">' + mark + '<span class="pics">' + ws.map(function (w) { return '<img src="' + imgOf(w) + '" alt="">'; }).join('') + '</span><b>' + esc(g) + '</b><small class="gp-info">' + esc(info2) + '</small></button>';
+  });
+  h += '</div>';
+  setView(h);
+  $('bk').onclick = function () { flushSave(); courses(); };
+  $('app').querySelectorAll('.genre').forEach(function (b) {
+    b.onclick = function () {
+      S.genre = b.dataset.g; S.lastGenre = S.genre;
+      if (s === 'cn') return checkName();
+      guardStep(s);
+    };
+  });
 }
 function chooseStage() {
   var btns = [];
@@ -1297,6 +1366,7 @@ function setStage(v) {
 }
 
 function startStep(step) {
+  S.course = step;
   var rs = getResume(step);
   if (rs) {
     var done = rs.P.n || 0, all = rs.P.max || 0;
@@ -1500,7 +1570,7 @@ function progressDots() {
 /* 練習ごとの 1文の せつめい（画面の 左上の 名前の よこに 出す） */
 var PURP = {"n": "きいた なまえの 絵を えらんで、なまえを おぼえます", "say": "絵を 見て、じぶんで なまえを 言います", "flash": "絵を 見て 言い、さわって 字を たしかめます", "sortp": "絵を なかまの 箱に 分けて、なかまの ことばを 知ります", "count": "ことばの 音の 数だけ ●を おします", "use": "つかい方に あう 物を えらびます", "first": "絵の なまえの はじめの 字を えらびます", "same1": "見本の 字で はじまる 絵を あつめます", "hole": "ことばの あいた 所に 入る 字を えらびます", "real": "字の ならびが 正しい ほうの ことばを えらびます", "m1": "絵の なまえを、いる 字だけの チップで つくります", "m2": "ちがう 字も まざった チップから、ことばを つくります", "m3": "にた 字も まざった チップから、ことばを つくります", "order": "ばらばらの 字を ならべて、ことばに します", "lmake": "音を きいて、字を ならべて ことばを つくります", "memo": "3びょう 見た ことばを おぼえて、字で つくります", "change1": "1字 かえると べつの ことばに なる ことに 気づきます", "shiri": "おわりの 字で はじまる 絵を えらびます", "sent2": "ことばを つないで、みじかい ぶんを つくります", "l1": "音を きいて、その 字を えらびます", "sim": "形の にた 字から、見本と おなじ 字を えらびます", "seq": "光る 字を 1字ずつ 読みます", "sortw": "ことばを 読んで、なかまの 箱に 分けます", "1": "2まいの ことばから、きいた ことばを えらびます", "2": "上の ことばを 読んで、あう 絵を えらびます", "3": "絵を 見て、あう ことばを えらびます", "4": "3まいの ことばから、きいた ことばを えらびます", "5": "ことばを 1まいずつ 読みます"};
 function playHeader() {
-  return '<div class="bar"><button type="button" class="back" id="bk">やめる</button><span class="pill">' + esc(S.kid.name) + ' さん</span><span class="tag">' + esc(STEP_NAME[P.step]) + (P.nst ? '　だんかい' + P.nst + ' ' + esc(STAGE_NAME[P.nst]) : '') + '</span>' + (PURP[P.step] ? '<span class="purp">' + esc(PURP[P.step]) + '</span>' : '') + '</div>';
+  return '<div class="bar"><button type="button" class="back" id="bk">やめる</button><span class="pill">' + esc(S.kid.name) + ' さん</span><span class="tag">' + esc(STEP_NAME[P.step]) + (P.nst ? '　だんかい' + P.nst + ' ' + esc(STAGE_NAME[P.nst]) : '') + '</span>' + (S.genre && GFREE.indexOf(P.step) < 0 ? '<span class="gchip">' + esc(S.genre) + '</span>' : '') + (PURP[P.step] ? '<span class="purp">' + esc(PURP[P.step]) + '</span>' : '') + '</div>';
 }
 function drawTrial() {
   var t = P.target, s = P.step, h = playHeader(), desk = '';
@@ -1646,11 +1716,11 @@ function endScreen() {
     if (!ni2) msg = 'この なかまの 絵は、ぜんぶ 言えるように なりました。';
     else if (P.nst && ni2.stage > P.nst) msg = 'だんかい' + P.nst + '（' + esc(STAGE_NAME[P.nst]) + '）の 絵は おわりました。<b>つぎは だんかい' + ni2.stage + '（' + esc(STAGE_NAME[ni2.stage]) + '）</b>です。';
     else msg = 'だんかい' + ni2.stage + '（' + esc(STAGE_NAME[ni2.stage]) + '）の 絵が あと ' + nLeft(g).filter(function (w) { return stageOf(w) === ni2.stage; }).length + 'まい あります。';
-    h += '<div class="panel" style="margin-top:14px"><h3>先生へ</h3><p class="sug">' + msg + '</p><div class="steps" style="margin-top:12px">' + (ni2 ? '<button type="button" class="btn" id="again">つづける</button>' : '') + '<button type="button" class="btn sub" id="toRooms">へやを えらぶ</button></div></div>';
+    h += '<div class="panel" style="margin-top:14px"><h3>先生へ</h3><p class="sug">' + msg + '</p><div class="steps" style="margin-top:12px">' + (ni2 ? '<button type="button" class="btn" id="again">つづける</button>' : '') + '<button type="button" class="btn sub" id="toOther">べつの なかまで</button><button type="button" class="btn sub" id="toCourse">コースを えらぶ</button>' + '</div></div>';
     $('app').innerHTML = h; window.scrollTo(0, 0);
     $('bk').onclick = function () { rooms(); };
     if ($('again')) $('again').onclick = function () { startStep('n'); };
-    $('toRooms').onclick = function () { rooms(); };
+    bindEndNav('n');
     return;
   }
   h += '<div class="panel" style="margin-top:14px"><h3>先生へ</h3>';
@@ -1660,11 +1730,11 @@ function endScreen() {
   if (stageReady(g)) h += '<p class="sug" style="margin-top:8px">だんかい' + kidStage() + 'の ことばは、この なかまで ぜんぶ 読めるように なりました。<b>だんかい' + (kidStage() + 1) + '（' + esc(STAGE_NAME[kidStage() + 1]) + '）へ すすめますか？</b> <button type="button" class="btn sm" id="stgUp2">すすめる</button></p>';
   h += '<div class="steps" style="margin-top:12px">';
   if (done && nxt) h += '<button type="button" class="btn" id="goNext">' + esc(STEP_NAME[nxt]) + ' へ</button>';
-  h += '<button type="button" class="btn sub" id="again">もういちど</button><button type="button" class="btn sub" id="toRooms">へやを えらぶ</button></div></div>';
+  h += '<button type="button" class="btn' + (done && nxt ? ' sub' : '') + '" id="again">おなじ なかまで もういちど</button>' + (GFREE.indexOf(step) < 0 ? '<button type="button" class="btn sub" id="toOther">べつの なかまで</button>' : '') + '<button type="button" class="btn sub" id="toCourse">コースを えらぶ</button></div></div>';
   var y = 0; $('app').innerHTML = h; window.scrollTo(0, y);
   $('bk').onclick = function () { rooms(); };
   $('again').onclick = function () { startStep(step); };
-  $('toRooms').onclick = function () { rooms(); };
+  bindEndNav(step);
   if ($('goNext')) $('goNext').onclick = function () { startStep(nxt); };
   if ($('stgUp2')) $('stgUp2').onclick = function () { setStage(kidStage() + 1); };
 }
@@ -1933,6 +2003,11 @@ function dSay(w, retry) {
   };
 }
 /* なかまの ことば（フラッシュカード）：絵を 見て 言う → さわると 字。1まい／4まい を 切りかえ。記録は のこさない */
+/* おわりの 画面の「べつの なかまで」（同じ コースの なかまの 画面へ）と「コースを えらぶ」 */
+function bindEndNav(step) {
+  if ($('toOther')) $('toOther').onclick = function () { P = null; genrePick(step); };
+  if ($('toCourse')) $('toCourse').onclick = function () { P = null; courses(); };
+}
 function flashMode() { return lsGet('emoji_flashmode') === '4' ? 4 : 1; }
 function runFlash(pool) {
   P = { step: 'flash', items: shuffle(pool), i: 0, n: 0, max: pool.length };
@@ -1963,11 +2038,11 @@ function drawFlash() {
 function flashEnd() {
   hideNext(); clearResume('flash');
   var h = playHeader() + '<div class="desk"><div style="font-size:2.2em;font-weight:bold;color:var(--ok)">おわり</div><div style="font-size:1.1em">' + P.items.length + 'まい みたね</div></div>'
-    + '<div class="panel" style="margin-top:14px"><div class="steps"><button type="button" class="btn" id="again">もういちど</button><button type="button" class="btn sub" id="toRooms">へやを えらぶ</button></div></div>';
+    + '<div class="panel" style="margin-top:14px"><div class="steps"><button type="button" class="btn" id="again">おなじ なかまで もういちど</button>' + '<button type="button" class="btn sub" id="toOther">べつの なかまで</button><button type="button" class="btn sub" id="toCourse">コースを えらぶ</button>' + '</div></div>';
   $('app').innerHTML = h; window.scrollTo(0, 0);
   $('bk').onclick = function () { rooms(); };
   $('again').onclick = function () { clearResume('flash'); runFlash(poolFor('flash', S.genre)); };
-  $('toRooms').onclick = function () { rooms(); };
+  bindEndNav('flash');
 }
 /* なかま分け（絵／ことば） */
 function dSort(it) {
@@ -2402,7 +2477,7 @@ function dSent2(w) {
 }
 
 /* ===== しらべる ===== */
-function checkName() { showIntro('cn', checkNameCore); }
+function checkName() { S.course = 'cn'; showIntro('cn', checkNameCore); }
 function checkNameCore() {
   var ws = shuffle(genreWords(S.genre));
   P = { step: 'cn', queue: ws, n: 0, max: ws.length, said: 0 };
@@ -2414,9 +2489,9 @@ function drawCheckName() {
   if (!P.queue.length) {
     flushSave();
     var h0 = '<div class="bar"><button type="button" class="back" id="bk">もどる</button><span class="pill">' + esc(S.kid.name) + ' さん</span><span class="tag">しらべる なまえ</span></div><div class="desk"><div style="font-size:2em;font-weight:bold;color:var(--ok)">おわり</div></div>';
-    h0 += '<div class="panel" style="margin-top:14px"><h3>先生へ</h3><p class="sug">' + esc(S.genre) + ' の絵 ' + P.max + 'まいの うち、言えたのは ' + P.said + 'まい。<br>言えなかった絵は「2 なまえを ふやす」で れんしゅう できます。</p><div class="steps" style="margin-top:10px"><button type="button" class="btn" id="toN">なまえを ふやす へ</button><button type="button" class="btn sub" id="toR">へやを えらぶ</button></div></div>';
+    h0 += '<div class="panel" style="margin-top:14px"><h3>先生へ</h3><p class="sug">' + esc(S.genre) + ' の絵 ' + P.max + 'まいの うち、言えたのは ' + P.said + 'まい。<br>言えなかった絵は「なまえを ふやす」で れんしゅう できます。</p><div class="steps" style="margin-top:10px"><button type="button" class="btn" id="toN">なまえを ふやす へ</button>' + '<button type="button" class="btn sub" id="toOther">べつの なかまで</button><button type="button" class="btn sub" id="toCourse">コースを えらぶ</button>' + '</div></div>';
     $('app').innerHTML = h0; window.scrollTo(0, 0);
-    $('bk').onclick = rooms; $('toR').onclick = rooms; $('toN').onclick = function () { startStep('n'); };
+    $('bk').onclick = rooms; bindEndNav('cn'); $('toN').onclick = function () { startStep('n'); };
     return;
   }
   var w = P.queue[0];
@@ -2451,9 +2526,9 @@ function drawCheckKana() {
   if (!P.queue.length) {
     flushSave();
     var h0 = '<div class="bar"><button type="button" class="back" id="bk">もどる</button><span class="pill">' + esc(S.kid.name) + ' さん</span><span class="tag">しらべる ひらがな</span></div><div class="desk"><div style="font-size:2em;font-weight:bold;color:var(--ok)">おわり</div></div>';
-    h0 += '<div class="panel" style="margin-top:14px"><h3>先生へ</h3><p class="sug">46字の うち 読めたのは ' + P.ok + '字。読めた字だけで できた ことばが、「3 ことばを えらぶ」に 出ます。<br>読める字は、先生の画面の「ひらがな」で 直せます。</p><div class="steps" style="margin-top:10px"><button type="button" class="btn" id="toR">へやを えらぶ</button></div></div>';
+    h0 += '<div class="panel" style="margin-top:14px"><h3>先生へ</h3><p class="sug">46字の うち 読めたのは ' + P.ok + '字。読めた字だけで できた ことばが、「3 ことばを えらぶ」に 出ます。<br>読める字は、先生の画面の「ひらがな」で 直せます。</p><div class="steps" style="margin-top:10px"><button type="button" class="btn" id="toR">コースを えらぶ</button></div></div>';
     $('app').innerHTML = h0; window.scrollTo(0, 0);
-    $('bk').onclick = rooms; $('toR').onclick = rooms;
+    $('bk').onclick = courses; $('toR').onclick = courses;
     return;
   }
   var k = P.queue[0];
