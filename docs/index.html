@@ -285,12 +285,19 @@ body.playing.ans-flip .card.mini6,body.playing.ans-both .card.mini6{width:clamp(
 #splash.withimg .spc{display:none}
 #splash.withimg > *:not(.spimg){position:relative;z-index:1}
 #spimgt{display:none}
+.gchip b{font-weight:bold}.gchip small{margin-left:8px;color:var(--sub);font-size:.92em}
+.genres.gp .genre .gp-desc{display:block;text-wrap:balance;font-size:.64em;color:var(--sub);line-height:1.35;font-weight:normal;margin-top:2px}
+.fgenre{display:flex;align-items:baseline;gap:10px;margin-right:auto;flex-wrap:wrap}
+.fgenre b{background:#fde3ea;color:#b4446a;border-radius:8px;padding:2px 12px;font-size:1.05em}
+.fgenre small{color:var(--sub);font-size:.95em}
+.flashtool .fgenre + .fcount{margin-right:0}
+@media (max-width:600px){.genres.gp .genre .gp-desc{display:none}.gchip small{display:none}}
 .genres.gp{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}
-.genres.gp .genre{position:relative;padding:10px 8px}
-.genres.gp .genre .pics{height:min(13vh,84px)}.genres.gp .genre .pics img{width:min(12vh,78px);height:min(12vh,78px)}
-@media (min-width:860px){.genres.gp{grid-template-columns:repeat(5,1fr);gap:16px}}
-@media (max-width:600px){.genres.gp{grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}.genres.gp .genre{padding:8px 3px 6px;gap:2px;border-radius:16px}.genres.gp .genre .pics{height:min(8vh,60px)}.genres.gp .genre .pics img{width:min(8vh,58px);height:min(8vh,58px)}.genres.gp .genre .pics img+img{display:none}.genres.gp .genre b{font-size:.82em;line-height:1.2}.genres.gp .genre .gp-info{font-size:.66em}.gmark{font-size:.55em;padding:0 6px}}
-.genres.gp .genre b{font-size:1.05em}.genres.gp .genre .gp-info{font-size:.78em}
+.genres.gp .genre{position:relative;padding:10px 6px;min-width:0}
+.genres.gp .genre .pics{height:min(11vh,76px)}.genres.gp .genre .pics img{width:min(10.5vh,72px);height:min(10.5vh,72px)}
+@media (min-width:860px){.genres.gp{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}}
+@media (max-width:600px){.genres.gp{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}.genres.gp .genre{padding:8px 3px 6px;gap:2px;border-radius:16px}.genres.gp .genre .pics{height:min(8vh,60px)}.genres.gp .genre .pics img{width:min(8vh,58px);height:min(8vh,58px)}.genres.gp .genre .pics img+img{display:none}.genres.gp .genre b{font-size:.82em;line-height:1.2}.genres.gp .genre .gp-info{font-size:.66em}.gmark{font-size:.55em;padding:0 6px}}
+.genres.gp .genre b{font-size:1.05em}.genres.gp .genre .gp-info{font-size:.72em;white-space:nowrap;letter-spacing:-.02em;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .genres.gp .genre .gp-info{display:block;font-size:.72em;color:var(--ok);margin-top:2px;font-weight:normal;line-height:1.3}
 .genres.gp .genre.off{opacity:.45}.genres.gp .genre.off .gp-info{color:var(--sub)}
 .genres.gp .genre.rec{border-color:#7aa7ef;background:#eef4ff}
@@ -1247,6 +1254,9 @@ function miniView(id) {
   return '<i class="mv" aria-hidden="true">' + c + '</i>';
 }
 /* ===== 道順：子ども → コース（練習）を えらぶ → なかまを えらぶ → 練習。練習から 1つ もどると、同じ コースの なかまの 画面 ===== */
+/* なかまの せつめい（かるたの 札の 左上のように、名前の よこに 1文） */
+var GDESC = {"どうぶつ": "りくで くらし、じぶんで うごく いきもの", "のりもの": "ひとや ものを のせて はこぶ もの", "くだもの": "きや くさに なる、あまい み", "やさい": "はたけで とれる、たべるために そだてた もの", "みずのなかの いきもの": "うみや かわ・いけの みずの なかで くらす いきもの", "ばしょ": "ひとが いったり、すごしたり する ところ", "ぶんぼうぐ": "べんきょうで かいたり きったり する どうぐ", "みのまわり": "いえや がっこうで、まいにち つかう もの", "からだ": "じぶんの からだの ところの なまえ", "たべもの・のみもの": "ごはんや おやつ、のむ もの"};
+function gdesc(g) { return GDESC[g] || ''; }
 var GFREE = ['l1', 'sim', 'same1', 'use'];   /* なかまに 関係ない 練習（字・ぜんぶの 絵から 出す） */
 function rooms() { clearTimers(); if (S.course && GFREE.indexOf(S.course) < 0) return genrePick(S.course); courses(); }
 STEP_NAME.cn = 'しらべる 言える なまえ';
@@ -1332,7 +1342,7 @@ function genrePick(s) {
     var ws = genreWords(g).filter(function (w) { return imgOf(w); }).slice(0, 2), info2, cls = 'genre', mark = '';
     var off = ok.indexOf(g) < 0, done = !off && stepDoneG(s, g);
     if (s === 'cn') { var said = st().name || {}, all = genreWords(g); info2 = all.length + 'まい ／ ' + all.filter(function (w) { return said[w] === 1; }).length + ' 言えた'; off = false; done = false; }
-    else if (s === 'n') { var ni = nStage(g); info2 = ni ? 'だんかい' + ni.stage + '　のこり ' + nLeft(g).filter(function (w) { return stageOf(w) === ni.stage; }).length + 'まい' : 'ぜんぶ 言えた'; }
+    else if (s === 'n') { var ni = nStage(g); info2 = ni ? 'のこり ' + nLeft(g).filter(function (w) { return stageOf(w) === ni.stage; }).length + 'まい' : 'ぜんぶ 言えた'; }
     else if (s === 'flash') info2 = genreWords(g).length + 'まい';
     else if (off) info2 = blockChars(g).length ? '読めない字が 入っています' : 'いまの だんかいの カードが たりません';
     else { var p = poolFor(s, g); info2 = p.length + (s === 'change1' ? 'くみ' : 'まい') + ' ／ ' + p.filter(function (w) { return mastered(s, w); }).length + ' できた'; }
@@ -1340,7 +1350,7 @@ function genrePick(s) {
     if (done) { cls += ' done'; mark = '<span class="gmark ok">ぜんぶ できた</span>'; }
     else if (g === rec && s !== 'flash' && s !== 'cn') { cls += ' rec'; mark = '<span class="gmark">おすすめ</span>'; }
     if (g === S.lastGenre) { cls += ' last'; if (g !== rec) mark = '<span class="gmark last">さっき やった</span>'; }
-    h += '<button type="button" class="' + cls + '" data-g="' + esc(g) + '">' + mark + '<span class="pics">' + ws.map(function (w) { return '<img src="' + imgOf(w) + '" alt="">'; }).join('') + '</span><b>' + esc(g) + '</b><small class="gp-info">' + esc(info2) + '</small></button>';
+    h += '<button type="button" class="' + cls + '" data-g="' + esc(g) + '">' + mark + '<span class="pics">' + ws.map(function (w) { return '<img src="' + imgOf(w) + '" alt="">'; }).join('') + '</span><b>' + esc(g) + '</b>' + (gdesc(g) ? '<small class="gp-desc">' + esc(gdesc(g)) + '</small>' : '') + '<small class="gp-info">' + esc(info2) + '</small></button>';
   });
   h += '</div>';
   setView(h);
@@ -1570,7 +1580,7 @@ function progressDots() {
 /* 練習ごとの 1文の せつめい（画面の 左上の 名前の よこに 出す） */
 var PURP = {"n": "きいた なまえの 絵を えらんで、なまえを おぼえます", "say": "絵を 見て、じぶんで なまえを 言います", "flash": "絵を 見て 言い、さわって 字を たしかめます", "sortp": "絵を なかまの 箱に 分けて、なかまの ことばを 知ります", "count": "ことばの 音の 数だけ ●を おします", "use": "つかい方に あう 物を えらびます", "first": "絵の なまえの はじめの 字を えらびます", "same1": "見本の 字で はじまる 絵を あつめます", "hole": "ことばの あいた 所に 入る 字を えらびます", "real": "字の ならびが 正しい ほうの ことばを えらびます", "m1": "絵の なまえを、いる 字だけの チップで つくります", "m2": "ちがう 字も まざった チップから、ことばを つくります", "m3": "にた 字も まざった チップから、ことばを つくります", "order": "ばらばらの 字を ならべて、ことばに します", "lmake": "音を きいて、字を ならべて ことばを つくります", "memo": "3びょう 見た ことばを おぼえて、字で つくります", "change1": "1字 かえると べつの ことばに なる ことに 気づきます", "shiri": "おわりの 字で はじまる 絵を えらびます", "sent2": "ことばを つないで、みじかい ぶんを つくります", "l1": "音を きいて、その 字を えらびます", "sim": "形の にた 字から、見本と おなじ 字を えらびます", "seq": "光る 字を 1字ずつ 読みます", "sortw": "ことばを 読んで、なかまの 箱に 分けます", "1": "2まいの ことばから、きいた ことばを えらびます", "2": "上の ことばを 読んで、あう 絵を えらびます", "3": "絵を 見て、あう ことばを えらびます", "4": "3まいの ことばから、きいた ことばを えらびます", "5": "ことばを 1まいずつ 読みます"};
 function playHeader() {
-  return '<div class="bar"><button type="button" class="back" id="bk">やめる</button><span class="pill">' + esc(S.kid.name) + ' さん</span><span class="tag">' + esc(STEP_NAME[P.step]) + (P.nst ? '　だんかい' + P.nst + ' ' + esc(STAGE_NAME[P.nst]) : '') + '</span>' + (S.genre && GFREE.indexOf(P.step) < 0 ? '<span class="gchip">' + esc(S.genre) + '</span>' : '') + (PURP[P.step] ? '<span class="purp">' + esc(PURP[P.step]) + '</span>' : '') + '</div>';
+  return '<div class="bar"><button type="button" class="back" id="bk">やめる</button><span class="pill">' + esc(S.kid.name) + ' さん</span><span class="tag">' + esc(STEP_NAME[P.step]) + (P.nst ? '　だんかい' + P.nst + ' ' + esc(STAGE_NAME[P.nst]) : '') + '</span>' + (S.genre && GFREE.indexOf(P.step) < 0 ? '<span class="gchip"><b>' + esc(S.genre) + '</b>' + (gdesc(S.genre) && P.step !== 'flash' ? '<small>' + esc(gdesc(S.genre)) + '</small>' : '') + '</span>' : '') + (PURP[P.step] ? '<span class="purp">' + esc(PURP[P.step]) + '</span>' : '') + '</div>';
 }
 function drawTrial() {
   var t = P.target, s = P.step, h = playHeader(), desk = '';
@@ -2020,7 +2030,7 @@ function drawFlash() {
   saveResume();
   var m = flashMode(), ws = P.items.slice(P.i, P.i + m);
   var h = playHeader() + teachLine('絵を 指さして <span class="say">「これ なあに？」</span>　言えたら、絵を さわって 字を たしかめます');
-  h += '<div class="flashtool"><span class="fcount">' + Math.min(P.items.length, P.i + ws.length) + ' / ' + P.items.length + '</span><button type="button" class="btn sub sm" id="fmode">' + (m === 1 ? '4まいに する' : '1まいに する') + '</button><button type="button" class="btn sub sm" id="fall">字を ぜんぶ 出す</button></div>';
+  h += '<div class="flashtool">' + (S.genre ? '<span class="fgenre"><b>' + esc(S.genre) + '</b>' + (gdesc(S.genre) ? '<small>' + esc(gdesc(S.genre)) + '</small>' : '') + '</span>' : '') + '<span class="fcount">' + Math.min(P.items.length, P.i + ws.length) + ' / ' + P.items.length + '</span><button type="button" class="btn sub sm" id="fmode">' + (m === 1 ? '4まいに する' : '1まいに する') + '</button><button type="button" class="btn sub sm" id="fall">字を ぜんぶ 出す</button></div>';
   h += '<div class="desk"><div class="flashgrid f' + m + '">' + ws.map(function (w) {
     return '<button type="button" class="fcard" data-w="' + esc(w) + '"><span class="fpic">' + picHTML(w) + '</span><span class="fword ud">' + esc(w) + '</span></button>';
   }).join('') + '</div></div>';
@@ -2426,7 +2436,7 @@ function dUse(w) {
   } else P.opts = shuffle(P.opts);
   var q = USES[w] + ' ときに つかう ものは どれ？';
   var h = playHeader() + teachLine('しつもんを 読んで あげてください ' + (canSpeak() ? '<button type="button" class="spk sm" data-say="' + esc(q) + '">🔊 よみあげ</button>' : ''), w, { picOf: w });
-  h += '<div class="desk"><div class="usq ud">「' + esc(q) + '」</div><div class="row">';
+  h += '<div class="desk three"><div class="usq ud">「' + esc(q) + '」</div><div class="row">';
   P.opts.forEach(function (x) { h += cardHTML(x, 'pic', 'word', 'opt'); });
   h += '</div></div><div class="msg" id="msg"></div>' + progressDots();
   paint(h);
