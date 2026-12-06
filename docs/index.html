@@ -285,6 +285,38 @@ body.playing.ans-flip .card.mini6,body.playing.ans-both .card.mini6{width:clamp(
 #splash.withimg .spc{display:none}
 #splash.withimg > *:not(.spimg){position:relative;z-index:1}
 #spimgt{display:none}
+.manov{position:fixed;inset:0;z-index:96;background:rgba(30,40,60,.25);display:flex;align-items:center;justify-content:center;padding:2vh 2vw}
+.man{background:var(--bg,#f8f9fd);width:min(980px,100%);height:min(94vh,900px);border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.2);display:flex;flex-direction:column;overflow:hidden}
+.manh{display:flex;align-items:center;gap:10px;padding:14px 18px;background:#fff;border-bottom:1px solid var(--line)}
+.manh b{font-size:1.1em;margin-right:auto}
+.mantabs{display:flex;gap:6px;padding:10px 14px;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--line)}
+.mantabs button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:.82em;display:flex;align-items:center;gap:6px}
+.mantabs button i{font-style:normal;width:20px;height:20px;border-radius:50%;background:#e7eefb;color:#3d6fc9;display:inline-flex;align-items:center;justify-content:center;font-size:.85em;font-weight:bold}
+.mantabs button.on{border-color:var(--blue,#5b8de6);background:#eef4ff;font-weight:bold}
+.manbody{flex:1;overflow:auto;padding:16px 20px 30px;line-height:1.75;font-size:.95em}
+.mlead{margin:0 0 14px;font-size:1.02em}
+.mstep{display:grid;grid-template-columns:44px 120px 1fr;gap:12px;align-items:center;background:#fff;border-radius:16px;padding:12px;margin-bottom:10px}
+.mstep .mn{width:40px;height:40px;border-radius:50%;background:var(--blue,#5b8de6);color:#fff;font-weight:bold;display:flex;align-items:center;justify-content:center;font-size:1.2em}
+.mstep p,.mbx p,.mact p,.mqa p{margin:2px 0 0;color:var(--sub);font-size:.92em}
+.mpic{display:flex;justify-content:center}
+.mpic .mv{width:116px;min-height:90px;margin:0}
+.mkid{font-style:normal;width:64px;height:64px;border-radius:50%;background:#dfe9fb;display:flex;align-items:center;justify-content:center;font-size:1.6em;font-weight:bold}
+.mgen{font-style:normal;background:#fff;border:2px solid var(--line);border-radius:14px;padding:6px 12px;display:flex;flex-direction:column;align-items:center}.mgen img{width:52px;height:52px;object-fit:contain}
+.mbx,.mqa{background:#fff;border-radius:16px;padding:12px 16px;margin-bottom:10px}
+.mbx ul{margin:6px 0 0;padding-left:1.3em;color:var(--sub);font-size:.92em}
+.mh{margin:16px 0 8px;font-size:1em}
+.macts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.mact{display:flex;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:8px 10px;border:2px solid transparent}
+.mact{min-width:0}.mact>div{min-width:0}.mact .mv{flex:none;width:112px;min-height:86px;margin:0;padding:6px 4px}
+.mact.hl{border-color:var(--blue,#5b8de6);background:#eef4ff}
+.mstages{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.mst{background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.mst i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--blue,#5b8de6);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.mst b{font-size:.8em}.mst img{width:56px;height:56px;object-fit:contain}.mst span{font-size:1.05em}
+.msx{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}.msx b{color:var(--ok,#2e9e6a);font-size:1.2em}.msx span{background:#fff7e6;border-radius:12px;padding:4px 12px;font-weight:bold}
+.mbar{display:flex;gap:8px;align-items:center;background:#fff;border-radius:14px;padding:8px 12px;margin-bottom:10px}
+.ilink{display:block;margin:10px auto 0;background:none;border:0;color:#3d6fc9;text-decoration:underline;font-size:.9em;cursor:pointer}
+@media (max-width:600px){.mstep{grid-template-columns:36px 1fr}.mstep .mpic{display:none}.manov{padding:0}.man{height:100vh;border-radius:0}}
 .pbar .hidebk{display:none}
 .tbtn{margin-left:auto;border:2px solid var(--line);background:#fff;border-radius:999px;padding:5px 14px;font-size:.78em;color:var(--sub);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tbtn.holding{border-color:var(--blue);color:var(--blue);background:linear-gradient(90deg,#e3edff 0,#e3edff 100%) no-repeat;animation:tbhold .9s linear forwards}
@@ -1329,7 +1361,7 @@ function courses() {
     if (!gs.length) return 'いまの だんかいでは カードが ありません';
     return gs.length + 'なかま中 ' + gs.filter(function (g) { return stepDoneG(s, g); }).length + ' できた';
   }
-  var h = '<div class="bar"><button type="button" class="back" id="bk">もどる</button><span class="pill">' + esc(S.kid.name) + ' さん</span><span class="lead" style="margin:0">だんかいは なかまを えらぶ 画面で、コースごとに 自動で 上がります</span></div>';
+  var h = '<div class="bar"><button type="button" class="back" id="bk">もどる</button><span class="pill">' + esc(S.kid.name) + ' さん</span><span class="lead" style="margin:0">だんかいは なかまを えらぶ 画面で、コースごとに 自動で 上がります</span><button type="button" class="btn sub sm" id="manBtn" style="margin-left:auto">？ つかいかた</button></div>';
   var nx = courseNext();
   if (nx) h += '<button type="button" class="nextbig" id="goNextBig"><span class="nl">つぎの れんしゅう</span><span class="nn">' + esc(STEP_NAME[nx]) + '</span><span class="nd">' + esc(nx === 'n' ? '言えない 絵を、だんかいの やさしい 順に' : (BOOK[nx] ? BOOK[nx][1] + '　' + BOOK[nx][2] : (ACT[nx] ? ACT[nx].sub : ''))) + '</span><span class="ng">なかまを えらぶ ▶</span></button>';
   else h += '<div class="sug" style="margin-bottom:12px">step1〜5 の れんしゅうは、どの なかまも おわりました。だんかいを 上げて みましょう。</div>';
@@ -1357,6 +1389,7 @@ function courses() {
   h += '</div></details>';
   setView(h);
   $('bk').onclick = function () { flushSave(); home(); };
+  $('manBtn').onclick = function () { showGuide('start'); };
   if ($('goNextBig')) $('goNextBig').onclick = function () { pickCourse(nx); };
   var md = $('app').querySelector('details.more'); if (md) md.addEventListener('toggle', function () { S.moreOpen = md.open; });
   $('app').querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { pickCourse(b.dataset.s); }; });
@@ -1500,9 +1533,10 @@ function showIntro(id, go) {
   h += '<div class="intro"><div class="ih">先生へ　すすめかた</div><ol>' + t.slice(0, 3).filter(function (x) { return x; }).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>'
     + '<div class="isay"><span>こんな ふうに 言ってください</span><b>' + esc(t[3]) + '</b></div>'
     + '<label class="inoshow"><input type="checkbox" id="inoshow"> つぎから この せつめいを 出さない</label>'
-    + '<button type="button" class="btn ibtn" id="igo">はじめる ▶</button></div>';
+    + '<button type="button" class="btn ibtn" id="igo">はじめる ▶</button>' + ((ACT[id] || BOOK[id]) ? '<button type="button" class="ilink" id="iman">？ この 練習の せつめいを 見る</button>' : '') + '</div>';
   setView(h);
   $('bk').onclick = rooms;
+  if ($('iman')) $('iman').onclick = function () { showGuide('acts', id); };
   $('igo').onclick = function () { if ($('inoshow').checked) lsSet('emoji_intro_' + id, '1'); S.introSeen[S.kid.id + id] = 1; go(); };
 }
 
@@ -2683,20 +2717,72 @@ function drawCheckKana() {
   };
 }
 
-/* はじめての 先生へ（パスワードなしで 読める つかいかた） */
-function showGuide() {
-  var ov = document.createElement('div'); ov.className = 'ov';
-  ov.innerHTML = '<div class="dlg guide"><b style="font-size:1.1em">ことばの たねの つかいかた</b><ol>'
-    + '<li>子どもの 名前を「先生の 画面」→「子ども」で 登録します（ためしに「テストたろう」も 使えます）。</li>'
-    + '<li>子どもと 1台の 画面を いっしょに 見ます。先生は 子どもの 向かいに すわります。</li>'
-    + '<li>子どもの 名前 → なかま（どうぶつ など）を えらぶと、いちばん上に「つぎの れんしゅう」が 出ます。<b>ふつうは これを おすだけ</b>で、じゅんばん（step1〜5 → つくる）に すすみます。</li>'
-    + '<li>れんしゅうの 前に「すすめかた」と「こんな ふうに 言ってください」が 出ます。帯の 言い方で 子どもに きいて ください。</li>'
-    + '<li>子どもの 画面に ×は 出ません。まちがえたら 正しい カードを 見せて、もう一度 出ます。</li>'
-    + '<li>できる 子は、はじめの 4問を ぜんぶ 1回目で できると「とびこえ」られます。</li>'
-    + '<li>ことばの むずかしさ（だんかい）は、部屋の 画面の 上の「だんかい」で かえられます。</li></ol>'
-    + '<div class="bt"><button type="button" class="btn" data-c="1">とじる</button></div></div>';
+/* ===== つかいかた（先生向けの マニュアル・6章）。どの画面からでも 開けて、とじると もとの 画面に もどる ===== */
+var MAN_CH = [['start', 'はじめの 3ステップ'], ['acts', '練習の いちらん'], ['stage', 'だんかい'], ['tbtn', '先生の ボタン'], ['rec', '記録と 先生の 画面'], ['help', 'こまったとき']];
+function showGuide(ch, act) {
+  var old = document.querySelector('.manov'); if (old) old.remove();
+  var ov = document.createElement('div'); ov.className = 'manov';
+  ov.innerHTML = '<div class="man"><div class="manh"><b>ことばの たね の つかいかた</b><button type="button" class="btn sub sm" data-mc="1">とじる</button></div>'
+    + '<div class="mantabs">' + MAN_CH.map(function (c, i) { return '<button type="button" data-ch="' + c[0] + '"><i>' + (i + 1) + '</i>' + esc(c[1]) + '</button>'; }).join('') + '</div><div class="manbody" id="manbody"></div></div>';
   document.body.appendChild(ov);
-  ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-c]')) ov.remove(); });
+  function open(c) {
+    ov.querySelectorAll('[data-ch]').forEach(function (b) { b.classList.toggle('on', b.dataset.ch === c); });
+    $('manbody').innerHTML = manPage(c); $('manbody').scrollTop = 0;
+  }
+  ov.addEventListener('click', function (e) {
+    if (e.target === ov || e.target.closest('[data-mc]')) { ov.remove(); return; }
+    var t = e.target.closest('[data-ch]'); if (t) open(t.dataset.ch);
+  });
+  open(ch || 'start');
+  if (act) { var el = document.getElementById('man_' + act); if (el) { el.classList.add('hl'); el.scrollIntoView({ block: 'center' }); } }
+}
+function manStep(n, title, body, pic) { return '<div class="mstep"><span class="mn">' + n + '</span><div class="mpic">' + (pic || '') + '</div><div><b>' + title + '</b><p>' + body + '</p></div></div>'; }
+function manPage(c) {
+  var web = !!window.__WEB__, h = '';
+  if (c === 'start') {
+    h += '<p class="mlead">子どもと 1台の 画面を いっしょに 見ます。先生は 子どもの 向かいに すわり、画面の「先生へ」の 帯の ことばで 子どもに きいて ください。</p>';
+    h += manStep(1, '子どもを えらぶ', 'はじめに「先生の 画面」→「子ども」で 名前を 登録します（ニックネームで よい）。ためしに 使うときは「テストたろう」を おします。', '<i class="mkid">て</i>');
+    h += manStep(2, 'コース（練習）を えらぶ', 'まん中の「ことばを 読む れんしゅう」step1〜5 が 本の 読みの 順番です。<b>ふつうは いちばん上の「つぎの れんしゅう」を おすだけ</b>で、順に すすみます。ほかの 練習は「そのほかの れんしゅう」に あります。', miniView('1'));
+    h += manStep(3, 'なかまを えらぶ', 'どうぶつ・くだもの などの なかまを えらぶと 練習が はじまります。カードには その コースの だんかい（清音・2文字 など）と 進み具合が 出ます。', '<i class="mgen">' + (imgOf('うま') ? '<img src="' + imgOf('うま') + '" alt="">' : '') + '<small>どうぶつ</small></i>');
+    h += '<div class="mbx"><b>練習が おわったら</b><p>「べつの なかまで」を おすと、同じ コースの まま 次の なかまを えらべます。「コースを えらぶ」で 練習を かえます。とちゅうで やめても、次に ひらくと「前回の つづきから」を えらべます。</p></div>';
+    h += '<div class="mbx"><b>子どもの 画面には ×が 出ません</b><p>まちがえたら「ちがったね」と 出て、正しい カードを 見せてから もう一度。2回つづけて 1回目で できた ことばが「確実」に なります。できる 子は、はじめの 4問を ぜんぶ 1回目で できると 次の step へ「とびこえ」られます。</p></div>';
+  } else if (c === 'acts') {
+    h += '<p class="mlead">練習は 28 あります。先生の 画面の「せってい」で、子どもの 画面に 出す 練習を えらべます（step1〜5 と しらべる は いつも 出ます）。</p>';
+    function row(id, name) { return '<div class="mact" id="man_' + id + '">' + miniView(id) + '<div><b>' + esc(name) + '</b><p>' + esc(PURP[id] || (ACT[id] ? ACT[id].sub : '')) + '</p></div></div>'; }
+    h += '<h3 class="mh">ことばを 読む（本の 読みの 5ステップ）</h3><div class="macts">' + ['1', '2', '3', '4', '5'].map(function (s) { return row(s, 'step' + s + ' ' + BOOK[s][0]); }).join('') + '</div>';
+    ['A', 'B', 'C', 'D'].forEach(function (col) {
+      h += '<h3 class="mh">' + esc(COLS[col]) + '</h3><div class="macts">' + ACTS.filter(function (x) { return x.col === col; }).map(function (x) { return row(x.id, x.name); }).join('') + '</div>';
+    });
+    h += '<h3 class="mh">しらべる（しなくても すすめます）</h3><div class="macts"><div class="mact"><div><b>言える なまえ</b><p>なかまの 絵を 1まいずつ 見せて、言えたか どうかを 先生が おします。</p></div></div><div class="mact"><div><b>読める ひらがな</b><p>46字を 1字ずつ 見せて、読めたか どうかを 先生が おします。読めない字が 入った ことばは 練習に 出ません。</p></div></div></div>';
+  } else if (c === 'stage') {
+    h += '<p class="mlead">ことばの むずかしさを「だんかい」と よびます。だんかいは <b>コース × なかま ごと</b>に、アプリが 自動で 進めます。</p>';
+    h += '<div class="mstages">' + [1, 2, 3, 4, 5, 6, 7].map(function (i) { var w = i === 1 ? 'うま' : STAGE_EX[i]; return '<div class="mst"><i>' + i + '</i><b>' + esc(STAGE_NAME[i]) + '</b>' + (w && imgOf(w) ? '<img src="' + imgOf(w) + '" alt=""><span class="ud">' + esc(w) + '</span>' : '') + '</div>'; }).join('') + '</div>';
+    h += '<div class="mbx"><b>どう 進むか</b><p>出る カードは その だんかいの ことばだけです（2文字なら 2文字だけ）。前の だんかいの ことばが おさらいに 2〜3まい まざります。その だんかいの ことばの <b>8割が 確実</b>に なると、次の だんかいへ 進みます。</p></div>';
+    h += '<div class="mbx"><b>子どもに 出る ことば</b><div class="msx"><b>2もじ できたね！</b><span>つぎは 3もじの ことばだよ</span></div><p>だんかいが 上がった ときの おわりの 画面と、次に ひらいた ときの「きょうから 3もじの ことば」で 知らせます。</p></div>';
+    h += '<div class="mbx"><b>先生が かえるとき</b><p>なかまを えらぶ 画面で、カードの だんかいの 札（例「清音・2文字 ▾」）を おすと えらびなおせます。上がった ときの おわりの 画面で「まだ ○○ を つづける」を おすと、上げずに 続けます。</p></div>';
+    h += '<div class="mbx"><b>なまえを ふやす は 別の しくみ</b><p>まだ 言えない 絵を、だんかいの やさしい 順に 出します。言えるように なると 次の だんかいの 絵に 進みます。</p></div>';
+  } else if (c === 'tbtn') {
+    h += '<p class="mlead">練習中、子どもが さわれるのは <b>カードと「つぎへ」だけ</b>です。先生が 使う ボタンは、右上の「先生」に まとめて あります。</p>';
+    h += '<div class="mbar"><span class="tag">step1 ことばを えらぶ</span><span class="gchip"><b>どうぶつ</b></span><span class="tbtn" style="margin-left:auto">先生</span></div>';
+    h += '<div class="mbx"><b>ひらき方</b><p>「先生」を <b>1びょう おしつづける</b>と ひらきます（子どもが 軽く さわっても ひらきません）。外を さわるか「とじる」で とじます。</p></div>';
+    h += '<div class="mbx"><b>中の ボタン</b><ul><li><b>🔊 よみあげ</b>：問いかけを 端末の 声で 読みます</li><li><b>こたえを 見る</b>：先生だけが 答えを たしかめます</li><li><b>答えの 出し方</b>：「先生へ」の 帯に 出す 答えの 形を 切りかえます。<br>小さな絵＝帯に 答えの 絵。先生側に さかさま＝向かいに すわった 先生から 読める 向きで 上に 字。絵と さかさま＝両方</li><li><b>文字 大きく・全画面</b></li><li><b>やめる</b>：練習を とちゅうで やめます（次は つづきから できます）</li></ul></div>';
+  } else if (c === 'rec') {
+    h += '<p class="mlead">ホーム画面の「先生の 画面」から 入ります。パスワードは 数字の キーで 入れます。</p>';
+    h += '<div class="mbx"><b>先生の 画面の タブ</b><ul><li><b>子ども</b>：名前の 登録・名前の かえ方・消す</li><li><b>きろく</b>：練習ごとに 確実に なった ことば。印刷も できます</li><li><b>ひらがな</b>：読める字・読めない字を 先生が 直せます</li><li><b>ことば</b>：先生が ことばと 写真を 足せます</li><li><b>せってい</b>：子どもの 画面に 出す 練習・答えの 出し方・文字チップを さかさまに 置くか・パスワード</li></ul></div>';
+    if (web) h += '<div class="mbx"><b>記録の まもり方（この Web版）</b><p>記録は インターネットの 外へ 送らず、<b>この 端末の 中の 2か所</b>に 同時に 書きます。片方が 消えても もう片方から もどります。<br>ときどき「せってい」の「<b>記録を ファイルに 保存</b>」を おして ください（14日 保存して いないと 知らせが 出ます）。端末を かえる ときは、新しい 端末で「ファイルから もどす」を おします。<br>iPad・iPhone は「ホーム画面に 追加」して そこから 開くと、記録が 消されにくく なります。</p></div>';
+    else h += '<div class="mbx"><b>記録の 置き場</b><p>記録は この アプリの スプレッドシートに 保存されます。同じ URL なら、どの 端末から 開いても 同じ 記録が 見られます。</p></div>';
+  } else if (c === 'help') {
+    var qa = [
+      ['音（よみあげ）が 出ない', '端末の 音量と、消音（マナーモード）を たしかめて ください。声が 入って いない 端末では、先生が 口で 言って ください。'],
+      ['なかまの カードが うすくて えらべない', 'その コースの いまの だんかいに、その なかまの ことばが ない ときです。だんかいの 札を おして かえるか、ほかの なかまを えらびます。'],
+      ['子どもが 先生の ボタンを さわって しまう', '「先生」は 1びょう おしつづけないと ひらきません。軽く さわっても 何も おきません。'],
+      ['とちゅうで やめたい', '「先生」を 長押し →「やめる」。次に 同じ 練習を ひらくと「前回の つづきから」を えらべます。'],
+      ['記録が 消えないか 心配', web ? '「せってい」→「記録を ファイルに 保存」で ファイルに 残せます。iPad は ホーム画面に 追加して 使うと 安心です。' : '記録は スプレッドシートに 残ります。'],
+      ['パスワードを わすれた', web ? 'パスワードの 画面の「パスワードを わすれたとき」→ ボタンを 3びょう おしつづけると 決めなおせます。記録は 消えません。' : 'この アプリを 用意した 先生に たずねて ください。']
+    ];
+    h += qa.map(function (x) { return '<div class="mqa"><b>Q. ' + esc(x[0]) + '</b><p>' + esc(x[1]) + '</p></div>'; }).join('');
+  }
+  return h;
 }
 
 /* ===== 数字キーパッド（★15） ===== */
