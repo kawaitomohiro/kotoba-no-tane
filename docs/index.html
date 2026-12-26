@@ -3108,7 +3108,7 @@ var qrcode = function() {
       var s = salt(); DB.pin = { salt: s, hash: await sha(s + nw) }; await persist(); sync(); return { ok: true };
     },
     adminSetHide: async function (t, list) { chk(t); if (!Array.isArray(list)) return { ok: false, msg: '形が ちがいます' }; DB.hide = list.map(function (x) { return clean(x, 10); }).filter(Boolean).slice(0, 40); await persist(); return { ok: true }; },
-    adminSetOpts: async function (t, o) { chk(t); var a = String((o || {}).ans || 'pic'); if (['pic', 'flip', 'both'].indexOf(a) < 0) return { ok: false, msg: '形が ちがいます' }; DB.opts = { ans: a, rev: !!(o || {}).rev }; await persist(); return { ok: true }; },
+    adminSetOpts: async function (t, o) { chk(t); var a = String((o || {}).ans || 'pic'); if (['pic', 'flip', 'both'].indexOf(a) < 0) return { ok: false, msg: '形が ちがいます' }; var l = String((o || {}).len || 'mid'); DB.opts = { ans: a, rev: !!(o || {}).rev, len: ['short', 'mid', 'long'].indexOf(l) < 0 ? 'mid' : l }; await persist(); return { ok: true }; },
 
     /* ---- Web版だけ ---- */
     webPinState: function () { return { has: !!DB.pin, shared: shareOn() }; },
@@ -4131,6 +4131,32 @@ function stagePreview(step, go) {
   paint(h);
   waitNext('はじめる ▶', go);
 }
+/* ===== 1回の 長さ（せってい）。みじかく＝6問・ふつう＝8問：同じ ことばは 2度まで。じっくり＝12問：2語を 組にして くりかえす ===== */
+var LEN_MAX = { short: 6, mid: 8, long: 12 };
+function lenMode() { var l = (S.opts || {}).len; return LEN_MAX[l] ? l : 'mid'; }
+/* ことばが 少ない なかまは、つぎの だんかいの やさしい ことばから 足す（ひらがなの だんかいの 子に カタカナは 足さない） */
+function topUp(step, g, list, need) {
+  if (list.length >= need || step === 'change1' || (step !== 'n' && !isStaged(step))) return list;
+  var out = list.slice(), more = [], t;
+  if (step === 'n') {
+    var left = nLeft(g), by = function (a, b) { return stageOf(a) - stageOf(b); };
+    more = shuffle(left).sort(by).concat(shuffle(genreWords(g).filter(function (w) { return left.indexOf(w) < 0; })).sort(by));
+  } else {
+    var e = effStage(g, curStage(step, g)), add = function (x) { more = more.concat(shuffle(poolFor(step, g, x).filter(function (w) { return stageOf(w) === x; }))); };
+    for (t = e + 1; t <= (e < 6 ? 5 : 7); t++) add(t);
+    for (t = e - 1; t >= 1; t--) add(t);
+    var mxl = Math.max(4, Math.max.apply(null, list.map(function (w) { return w.length; }).concat(0)));
+    more = more.filter(function (w) { return w.length <= mxl; }).concat(more.filter(function (w) { return w.length > mxl; }));   /* 長すぎる ことばは さいご */
+  }
+  more.forEach(function (w) { if (out.length < need && out.indexOf(w) < 0) out.push(w); });
+  return out;
+}
+/* ぜんぶ 1度ずつ → たりない分だけ 2度目。同じ ものが つづかない ならび */
+function twice(list, total) {
+  var a = shuffle(list), b = shuffle(list);
+  if (b.length > 1 && b[0] === a[a.length - 1]) b.push(b.shift());
+  return a.concat(b).slice(0, Math.min(total, list.length * 2));
+}
 function runStepCore(step, pool) {
   if (step === 'flash') return runFlash(pool);
   if (step === '5') return runRead(pool);
@@ -4144,6 +4170,12 @@ function runStepCore(step, pool) {
   P = { step: step, pool: ordered, left: ordered.slice(), learn: [], known: [], ss: {}, phase: 'A', n: 0, max: 12, last: null, target: null };
   if (step === 'n') { var ni = nStage(S.genre); if (ni) P.nst = ni.stage; }
   else if (isStaged(step)) P.nst = effStage(S.genre, curStage(step, S.genre));
+  if (lenMode() !== 'long') {
+    var total = LEN_MAX[lenMode()], ws = topUp(step, S.genre, ordered.slice(0, total / 2), total / 2);
+    ws.forEach(function (w) { if (P.pool.indexOf(w) < 0) P.pool.push(w); });
+    P.learn = ws; P.left = []; P.plan = twice(ws, total); P.max = P.plan.length;
+    return nextTrial();
+  }
   P.learn = takePair();
   nextTrial();
 }
@@ -4158,6 +4190,7 @@ function takePair() {
 }
 function optCount() {
   if (P.step === '4') return 3;
+  if (P.step === 'n' && P.plan) return P.learn.length >= 4 && P.n >= P.learn.length ? 3 : 2;
   if (P.step === 'n') return (P.known.length + P.learn.length) >= 4 ? 3 : 2;
   return 2;
 }
@@ -4179,6 +4212,10 @@ function distractors(target, k) {
     else if (lv < 12) cand = all.filter(function (w) { return w.length === target.length; });
     else cand = all.filter(function (w) { return simScore(target, w) > 0; });
     out = shuffle(cand).slice(0, need);
+  } else if (P.plan) {
+    P.seen = P.seen || {};
+    out = shuffle(active).sort(function (a, b) { return ((P.seen[a] || 0) - (P.seen[b] || 0)) || ((a.length !== target.length ? 0 : 1) - (b.length !== target.length ? 0 : 1)); }).slice(0, need);
+    out.concat(target).forEach(function (w) { P.seen[w] = (P.seen[w] || 0) + 1; });
   } else if (P.phase === 'A' && P.learn.length === 2 && need === 1) {
     out = P.learn.filter(function (w) { return w !== target; });
   } else {
@@ -4201,7 +4238,7 @@ function nextTrial(retry) {
     saveResume();
     var cands = P.phase === 'A' ? P.learn : P.learn.concat(P.known);
     if (!cands.length) return endScreen();
-    P.target = pickTarget(cands);
+    P.target = P.plan ? P.plan[P.n] : pickTarget(cands);
     P.first = true;
     var k = optCount();
     var ds = distractors(P.target, k);
@@ -4327,6 +4364,7 @@ function afterAnswer(right) {
   if (right) advanceLadder();
 }
 function advanceLadder() {
+  if (P.plan) return;   /* 出す 順番は はじめに 決めて ある */
   if (P.phase === 'A') {
     if (P.learn.every(function (w) { return (P.ss[w] || 0) >= 2; })) {
       if (P.known.length) { P.phase = 'B'; P.learn.forEach(function (w) { P.ss[w] = 0; }); }
@@ -4370,6 +4408,7 @@ function skipTrack(right) {
 function offerSkip(then) {
   if (!P) return;
   var need = /^m[123]$/.test(P.step) ? 3 : 4;
+  if (P.plan && P.n >= P.max) return then();
   if (PATH.indexOf(P.step) < 0 || P.everWrong || P.skipAsked || (P.firstRun || 0) < need) return then();
   P.skipAsked = true;
   var step = P.step, g = S.genre;
@@ -4601,7 +4640,7 @@ function otherChars(target, n, similar, kata) {
 }
 function actCount(id) { var o = (st().ok || {})[id] || {}; return Object.keys(o).length; }
 function runAct(id, pool) {
-  var g = S.genre, max = (id === 'sortp' || id === 'sortw') ? 8 : 8, items = [];
+  var g = S.genre, max = Math.min(8, LEN_MAX[lenMode()]), items = [];
   var ordered = shuffle(pool).sort(function (a, b) { return (mastered(id, a) ? 1 : 0) - (mastered(id, b) ? 1 : 0); });
   if (id === 'sortp' || id === 'sortw') {
     var pg = PARTNER[g];
@@ -4609,15 +4648,17 @@ function runAct(id, pool) {
     if (!pg || others.indexOf(pg) < 0) pg = others[0];
     var pp = id === 'sortp' ? genreWords(pg) : wordsUpTo(pg).filter(canRead);
     if (!pg || pp.length < 2 || pool.length < 2) { info('<b>先生へ</b><br>なかま分けに 使える カードが たりません。だんかいを かえるか、ほかの なかまを えらんでください。'); return; }
-    var a = shuffle(pool).slice(0, 4).map(function (w) { return { w: w, g: g }; });
-    var b2 = shuffle(pp).slice(0, 4).map(function (w) { return { w: w, g: pg }; });
+    var a = shuffle(pool).slice(0, max / 2).map(function (w) { return { w: w, g: g }; });
+    var b2 = shuffle(pp).slice(0, max / 2).map(function (w) { return { w: w, g: pg }; });
     items = shuffle(a.concat(b2));
     P = { step: id, items: items, i: 0, n: 0, max: items.length, boxes: shuffle([g, pg]) };
   } else {
     var n = Math.min(max, ordered.length);
     items = ordered.slice(0, n);
-    while (items.length < Math.min(6, max) && ordered.length) items.push(ordered[items.length % ordered.length]);
-    items = shuffle(items);
+    if (lenMode() === 'long') {
+      while (items.length < Math.min(6, max) && ordered.length) items.push(ordered[items.length % ordered.length]);
+      items = shuffle(items);
+    } else { items = topUp(id, g, items, max / 2); items = twice(items, Math.max(items.length, 6)); }
     P = { step: id, items: items, i: 0, n: 0, max: items.length };
   }
   if (isStaged(id)) P.nst = effStage(S.genre, curStage(id, S.genre));
@@ -5320,7 +5361,7 @@ function manPage(c) {
     h += manStep(2, 'コース（練習）を えらぶ', 'まん中の「ことばを 読む れんしゅう」step1〜5 が 本の 読みの 順番です。<b>ふつうは いちばん上の「つぎの れんしゅう」を おすだけ</b>で、順に すすみます。ほかの 練習は「そのほかの れんしゅう」に あります。', miniView('1'));
     h += manStep(3, 'なかまを えらぶ', 'どうぶつ・くだもの などの なかまを えらぶと 練習が はじまります。カードには その コースの だんかい（清音・2文字 など）と 進み具合が 出ます。', '<i class="mgen">' + (imgOf('うま') ? '<img src="' + imgOf('うま') + '" alt="">' : '') + '<small>どうぶつ</small></i>');
     h += '<div class="mbx"><b>練習が おわったら</b><p>「べつの なかまで」を おすと、同じ コースの まま 次の なかまを えらべます。「コースを えらぶ」で 練習を かえます。とちゅうで やめても、次に ひらくと「前回の つづきから」を えらべます。</p></div>';
-    h += '<div class="mbx"><b>子どもの 画面には ×が 出ません</b><p>まちがえたら「ちがったね」と 出て、正しい カードを 見せてから もう一度。2回つづけて 1回目で できた ことばが「確実」に なります。できる 子は、はじめの 4問を ぜんぶ 1回目で できると 次の step へ「とびこえ」られます。</p></div>';
+    h += '<div class="mbx"><b>子どもの 画面には ×が 出ません</b><p>まちがえたら「ちがったね」と 出て、正しい カードを 見せてから もう一度。2回つづけて 1回目で できた ことばが「確実」に なります。できる 子は、はじめの 4問を ぜんぶ 1回目で できると 次の step へ「とびこえ」られます。</p></div><div class="mbx"><b>1回の 長さは かえられます</b><p>先生の 画面の「せってい」で、みじかく（6問）・ふつう（8問）・じっくり（12問）から えらべます。みじかく と ふつうは、同じ ことばが 2度までです（まちがえた 問題は、その場で もう一度 出ます）。</p></div>';
   } else if (c === 'acts') {
     h += '<p class="mlead">練習は 28 あります。先生の 画面の「せってい」で、子どもの 画面に 出す 練習を えらべます（step1〜5 と しらべる は いつも 出ます）。</p>';
     function row(id, name) { return '<div class="mact" id="man_' + id + '">' + miniView(id) + '<div><b>' + esc(name) + '</b><p>' + esc(PURP[id] || (ACT[id] ? ACT[id].sub : '')) + '</p></div></div>'; }
@@ -5869,6 +5910,10 @@ function tConf() {
   var h = '<div class="panel"><h3>子どもの 画面に 出す れんしゅう</h3><p class="lead">チェックを はずした れんしゅうは、部屋の 画面に 出ません（step1〜5 と しらべる は いつも 出ます）。</p><div class="actsel">';
   ACTS.forEach(function (a) { h += '<label class="actck"><input type="checkbox" data-a="' + a.id + '"' + (S.hide.indexOf(a.id) < 0 ? ' checked' : '') + '><span><b>' + esc(a.name) + '</b><small>' + esc(COLS[a.col]) + '</small></span></label>'; });
   h += '</div><button type="button" class="btn" id="hideSave" style="margin-top:12px">ほぞん</button></div>';
+  h = '<div class="panel"><h3>1回の れんしゅうの 長さ</h3><p class="lead">カードを えらぶ れんしゅう（なまえを ふやす・step1〜4）の 問題の 数です。ほかの れんしゅうは 6〜8問くらいです。</p><div class="actsel">'
+    + [['short', 'みじかく（6問）', '3つの ことばを 2度ずつ'], ['mid', 'ふつう（8問）', '4つの ことばを 2度ずつ'], ['long', 'じっくり（12問）', '2つの ことばを 組に して、なんども くりかえす']].map(function (o) {
+      return '<label class="actck"><input type="radio" name="lenm" value="' + o[0] + '"' + (lenMode() === o[0] ? ' checked' : '') + '><span><b>' + o[1] + '</b><small>' + o[2] + '</small></span></label>';
+    }).join('') + '</div><button type="button" class="btn" id="lenSave" style="margin-top:12px">ほぞん</button></div>' + h;
   var am = (S.opts || {}).ans || 'pic';
   h += '<div class="panel"><h3>先生が 聞く ことばの 出し方（はじめの 出し方）</h3><p class="lead">子どもに 答えの 字が 読めないように して、先生に だけ 分かるように します。れんしゅうの 中の 先生の 帯に ある「出し方」ボタンでも、その場で 切りかえられます（その 端末に おぼえます）。ここで ほぞんすると、この 端末の 切りかえも これに もどります。</p><div class="actsel">'
     + [['pic', 'A 帯に 小さな 絵', '先生は 絵を 見て「うまは どっち？」と 言う'], ['flip', 'B 先生の 側に さかさま', '向かいに すわる 先生から 読める 向きで 字を 出す'], ['both', 'A と B の 両方', 'さかさまの 帯に 小さな 絵も 出す']].map(function (o) {
@@ -5884,13 +5929,20 @@ function tConf() {
   $('ansSave').onclick = function () {
     if (ab) return; ab = true;
     var c = $('tbody').querySelector('input[name="ansm"]:checked'), v = c ? c.value : 'pic';
-    var o = { ans: v, rev: !!(S.opts || {}).rev };
+    var o = { ans: v, rev: !!(S.opts || {}).rev, len: lenMode() };
     api('adminSetOpts', [S.token, o], 'ほぞん中').then(function (r) { ab = false; if (!r.ok) return info(esc(r.msg)); S.opts = o; try { localStorage.removeItem('emoji_ans'); } catch (e) {} applyAnsMode(); info('ほぞん しました'); }).catch(function (e) { ab = false; info(esc(errMsg(e))); });
+  };
+  var lb = false;
+  $('lenSave').onclick = function () {
+    if (lb) return; lb = true;
+    var c = $('tbody').querySelector('input[name="lenm"]:checked');
+    var o = { ans: (S.opts || {}).ans || 'pic', rev: !!(S.opts || {}).rev, len: c ? c.value : 'mid' };
+    api('adminSetOpts', [S.token, o], 'ほぞん中').then(function (r) { lb = false; if (!r.ok) return info(esc(r.msg)); S.opts = o; info('ほぞん しました。つぎの れんしゅうから かわります'); }).catch(function (e) { lb = false; info(esc(errMsg(e))); });
   };
   var rb = false;
   $('revSave').onclick = function () {
     if (rb) return; rb = true;
-    var o = { ans: (S.opts || {}).ans || 'pic', rev: $('revck').checked };
+    var o = { ans: (S.opts || {}).ans || 'pic', rev: $('revck').checked, len: lenMode() };
     api('adminSetOpts', [S.token, o], 'ほぞん中').then(function (r) { rb = false; if (!r.ok) return info(esc(r.msg)); S.opts = o; info('ほぞん しました'); }).catch(function (e) { rb = false; info(esc(errMsg(e))); });
   };
   var hb = false;

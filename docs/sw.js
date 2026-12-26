@@ -1,5 +1,5 @@
 // ことばの たね：一度ひらけば 通信がなくても動く（つながる時は いつも新しい版を取りにいく）
-var CACHE = 'kotoba-no-tane-4a3315f0b2';
+var CACHE = 'kotoba-no-tane-2694ae9d90';
 var FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
